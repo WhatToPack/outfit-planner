@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Travel Outfit Planner</title>
+    <meta name="theme-color" content="#6C4AB6" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <!-- ===== Header ===== -->
+    <header class="app-header">
+      <h1>🧳 WhatToPack | <span style="font-weight: 200;font-size: 1rem;">Travel Outfit Planner</span></h1>
+    </header>
+
+    <!-- ===== Tabs ===== -->
+    <nav class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="tops">Tops</button>
+      <button class="tab-btn" data-tab="bottoms">Bottoms</button>
+      <button class="tab-btn" data-tab="full">Full</button>
+    </nav>
+
+    <!-- ===== Grid content ===== -->
+    <main class="grid-wrap">
+      <div class="empty-state" id="emptyState">
+        No items yet. Tap "New Clothing" to add your first item.
+      </div>
+      <div class="item-grid" id="itemGrid"></div>
+    </main>
+
+    <!-- ===== Bottom action bar ===== -->
+    <div class="action-bar">
+      <button class="action-btn primary" id="btnNewClothing">
+        <span class="icon">📷</span> New Clothing
+      </button>
+      <button class="action-btn" id="btnPairs">
+        <span class="icon">🔗</span> Pairs
+      </button>
+    </div>
+
+    <!-- hidden file inputs -->
+    <input
+      type="file"
+      id="fileCamera"
+      accept="image/*"
+      capture="environment"
+      hidden
+    />
+    <input type="file" id="fileUpload" accept="image/*" hidden />
+
+    <!-- =======================================================
+       MODAL: New Clothing flow
+  ======================================================== -->
+    <div class="modal-overlay" id="newClothingModal">
+      <div class="modal-sheet">
+        <button class="modal-close" data-close="newClothingModal">✕</button>
+
+        <!-- Step 1: choose source -->
+        <div class="modal-step" id="ncStep1">
+          <h2>Add New Clothing</h2>
+          <p class="step-sub">
+            Take a new photo or upload one from your device.
+          </p>
+          <div class="choice-row">
+            <button class="choice-card" id="btnTakePhoto">
+              <span class="choice-icon">📷</span>
+              <span>Take Photo</span>
+            </button>
+            <button class="choice-card" id="btnUploadPhoto">
+              <span class="choice-icon">🖼️</span>
+              <span>Upload from Device</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: remove background?
+        <div class="modal-step hidden" id="ncStep2">
+          <h2>Remove Background?</h2>
+          <p class="step-sub">
+            We can isolate just the clothing item and remove the background.
+          </p>
+          <div class="preview-box">
+            <img id="ncPreviewImg" alt="preview" />
+          </div>
+          <div class="choice-row">
+            <button class="choice-card" id="btnBgYes">
+              <span class="choice-icon">✨</span>
+              <span>Yes, remove it</span>
+            </button>
+            <button class="choice-card" id="btnBgNo">
+              <span class="choice-icon">🚫</span>
+              <span>No, already clean</span>
+            </button>
+          </div>
+          <div class="bg-loading hidden" id="bgLoading">
+            <div class="spinner"></div>
+            <p>Removing background… this can take a moment.</p>
+          </div>
+        </div> -->
+
+        <!-- Step 3: choose category -->
+        <div class="modal-step hidden" id="ncStep3">
+          <h2>What type of item is this?</h2>
+          <div class="preview-box small">
+            <img id="ncPreviewImg2" alt="preview" />
+          </div>
+          <div class="category-row">
+            <button class="category-card" data-cat="tops">Tops</button>
+            <button class="category-card" data-cat="bottoms">Bottoms</button>
+            <button class="category-card" data-cat="full">
+              Full<br /><span class="cat-sub">(dress / one-piece / set)</span>
+            </button>
+          </div>
+          <button class="continue-btn" id="btnNcContinue" disabled>
+            Continue
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================
+       MODAL: Pairs flow
+  ======================================================== -->
+    <div class="modal-overlay" id="pairsModal">
+      <div class="modal-sheet">
+        <button class="modal-close" data-close="pairsModal">✕</button>
+
+        <!-- Step A: start with top or bottom -->
+        <div class="modal-step" id="pStepA">
+          <h2>Build a Pair</h2>
+          <p class="step-sub">Start by picking a Top or a Bottom to match.</p>
+          <div class="choice-row">
+            <button class="choice-card" id="btnStartTop">
+              <span class="choice-icon">👕</span>
+              <span>Start with a Top</span>
+            </button>
+            <button class="choice-card" id="btnStartBottom">
+              <span class="choice-icon">👖</span>
+              <span>Start with a Bottom</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step B: pick the base item -->
+        <div class="modal-step hidden" id="pStepB">
+          <h2 id="pStepBTitle">Choose an item</h2>
+          <div class="pick-grid" id="pPickGrid"></div>
+        </div>
+
+        <!-- Step C: slider to match the other category -->
+        <div class="modal-step hidden" id="pStepC">
+          <h2>Match it up</h2>
+          <p class="step-sub" id="pStepCSub">Slide through to find a match</p>
+
+          <div class="pair-preview">
+            <div class="pair-fixed">
+              <img id="pFixedImg" alt="fixed item" />
+              <span class="pair-label" id="pFixedLabel">Top</span>
+            </div>
+            <div class="pair-plus">+</div>
+            <div class="pair-slider-box">
+              <button class="slide-arrow" id="pPrevBtn">‹</button>
+              <div class="slide-frame">
+                <img id="pSlideImg" alt="candidate item" />
+                <div class="empty-slide hidden" id="pSlideEmpty">
+                  No items in this category yet.
+                </div>
+              </div>
+              <button class="slide-arrow" id="pNextBtn">›</button>
+            </div>
+            <span class="pair-label" id="pSlideLabel">Bottom</span>
+          </div>
+          <div class="slide-counter" id="pSlideCounter"></div>
+
+          <button class="continue-btn" id="btnSaveToFull">
+            💾 Save to Full
+          </button>
+          <div class="saved-toast hidden" id="savedToast">Saved to Full ✓</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- item detail / delete modal -->
+    <div class="modal-overlay" id="detailModal">
+      <div class="modal-sheet small">
+        <button class="modal-close" data-close="detailModal">✕</button>
+        <div class="preview-box">
+          <img id="detailImg" alt="item detail" />
+        </div>
+        <button class="delete-btn" id="btnDeleteItem">🗑️ Delete Item</button>
+      </div>
+    </div>
+
+    <!-- <script type="module">
+      import imglyRemoveBackground from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+      window.imglyRemoveBackground = imglyRemoveBackground;
+    </script> -->
+    <script src="js/app.js"></script>
+  </body>
+</html>

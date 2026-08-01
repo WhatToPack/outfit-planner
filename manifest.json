@@ -1,0 +1,25 @@
+{
+  "name": "Travel Outfit Planner",
+  "short_name": "Outfit Planner",
+  "description": "Plan and pair your travel wardrobe: tops, bottoms, and full outfits.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5EFE2",
+  "theme_color": "#6C4AB6",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
