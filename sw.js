@@ -1,4 +1,4 @@
-const CACHE_NAME = "outfit-planner-v0.1";
+const CACHE_NAME = "outfit-planner-cache";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -17,22 +17,11 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)),
-        ),
-      ),
-  );
-  self.clients.claim();
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  // Only handle same-origin GET requests with the app-shell cache-first strategy.
-  // Third-party requests (e.g. the background-removal model/CDN) pass straight through.
   if (
     req.method !== "GET" ||
     new URL(req.url).origin !== self.location.origin
@@ -40,8 +29,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(
-    caches
-      .match(req)
-      .then((cached) => cached || fetch(req).catch(() => cached)),
+    fetch(req, { cache: "no-cache" })
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        return res;
+      })
+      .catch(() => caches.match(req)),
   );
 });

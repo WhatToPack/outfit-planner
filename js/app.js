@@ -140,7 +140,7 @@ function renderGrid() {
     empty.textContent =
       activeTab === "full"
         ? "No full outfits yet. Add a one-piece item, or build a pair from Tops + Bottoms."
-        : `No ${activeTab} yet. Tap "New Clothing" to add your first item.`;
+        : `No ${activeTab} yet. Tap "Add" to add your first item.`;
     return;
   }
   empty.classList.add("hidden");
@@ -202,24 +202,12 @@ document.querySelectorAll("[data-close]").forEach((btn) => {
 /* =========================================================
    NEW CLOTHING FLOW
    ========================================================= */
-const ncState = { rawImage: null, finalImage: null, category: null };
-
-// function resetNewClothingFlow() {
-//   ncState.rawImage = null;
-//   ncState.finalImage = null;
-//   ncState.category = null;
-//   document.getElementById('ncStep1').classList.remove('hidden');
-//   document.getElementById('ncStep2').classList.add('hidden');
-//   document.getElementById('ncStep3').classList.add('hidden');
-//   document.getElementById('bgLoading').classList.add('hidden');
-//   document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
-//   document.getElementById('btnNcContinue').disabled = true;
-// }
+const ncState = { finalImage: null, category: null, batch: [] };
 
 function resetNewClothingFlow() {
-  ncState.rawImage = null;
   ncState.finalImage = null;
   ncState.category = null;
+  ncState.batch = [];
   document.getElementById("ncStep1").classList.remove("hidden");
   document.getElementById("ncStep3").classList.add("hidden");
   document
@@ -240,54 +228,36 @@ document.getElementById("btnUploadPhoto").addEventListener("click", () => {
   document.getElementById("fileUpload").click();
 });
 
-// async function handleFileChosen(file) {
-//   if (!file) return;
-//   const dataUrl = await readFileAsDataURL(file);
-//   ncState.rawImage = dataUrl;
-//   document.getElementById('ncPreviewImg').src = dataUrl;
-//   document.getElementById('ncStep1').classList.add('hidden');
-//   document.getElementById('ncStep2').classList.remove('hidden');
-// }
-async function handleFileChosen(file) {
-  if (!file) return;
-  const dataUrl = await readFileAsDataURL(file);
-  ncState.rawImage = dataUrl;
-  ncState.finalImage = await compressImage(dataUrl);
+// Accepts one or many files. Each photo is compressed and kept in ncState.batch.
+async function handleFilesChosen(files) {
+  if (files.length === 0) return;
+  ncState.batch = await Promise.all(
+    files.map(async (file) => compressImage(await readFileAsDataURL(file))),
+  );
+  ncState.finalImage = ncState.batch[0];
   document.getElementById("ncStep1").classList.add("hidden");
   goToStep3();
 }
-document
-  .getElementById("fileCamera")
-  .addEventListener("change", (e) => handleFileChosen(e.target.files[0]));
-document
-  .getElementById("fileUpload")
-  .addEventListener("change", (e) => handleFileChosen(e.target.files[0]));
 
-// document.getElementById('btnBgNo').addEventListener('click', async () => {
-//   ncState.finalImage = await compressImage(ncState.rawImage);
-//   goToStep3();
-// });
-// document.getElementById('btnBgYes').addEventListener('click', async () => {
-//   const loading = document.getElementById('bgLoading');
-//   loading.classList.remove('hidden');
-//   document.querySelectorAll('#ncStep2 .choice-row').forEach(r => r.style.opacity = '0.4');
-//   try {
-//     const cutoutDataUrl = await removeBackground(ncState.rawImage);
-//     ncState.finalImage = await compressImage(cutoutDataUrl, { keepTransparency: true });
-//   } catch (err) {
-//     console.error('Background removal failed', err);
-//     alert('Background removal failed (this needs an internet connection the first time). Using the original photo instead.');
-//     ncState.finalImage = await compressImage(ncState.rawImage);
-//   }
-//   loading.classList.add('hidden');
-//   document.querySelectorAll('#ncStep2 .choice-row').forEach(r => r.style.opacity = '1');
-//   goToStep3();
-// });
+document.getElementById("fileCamera").addEventListener("change", (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  handleFilesChosen(files);
+});
+document.getElementById("fileUpload").addEventListener("change", (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = ""; // lets the user pick the same photos again later
+  handleFilesChosen(files);
+});
 
 function goToStep3() {
-  //document.getElementById("ncStep2").classList.add("hidden");
-  document.getElementById("ncStep3").classList.remove("hidden");
+  const count = ncState.batch.length;
+  document.querySelector("#ncStep3 h2").textContent =
+    count > 1
+      ? `What type of items are these? (${count} photos)`
+      : "What type of item is this?";
   document.getElementById("ncPreviewImg2").src = ncState.finalImage;
+  document.getElementById("ncStep3").classList.remove("hidden");
 }
 
 document.querySelectorAll(".category-card").forEach((card) => {
@@ -302,21 +272,34 @@ document.querySelectorAll(".category-card").forEach((card) => {
 });
 
 document.getElementById("btnNcContinue").addEventListener("click", () => {
-  if (!ncState.category || !ncState.finalImage) return;
-  addItem({
+  if (!ncState.category || ncState.batch.length === 0) return;
+
+  const newItems = ncState.batch.map((image) => ({
     id: uid(),
     category: ncState.category,
-    image: ncState.finalImage,
+    image,
     isCombo: false,
     createdAt: Date.now(),
-  });
+  }));
+
+  const items = loadItems();
+  items.unshift(...newItems);
+  saveItems(items);
+
   closeModal("newClothingModal");
-  // switch to the tab we just added to
   activeTab = ncState.category;
   document
     .querySelectorAll(".tab-btn")
     .forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
   renderGrid();
+
+  // Refresh the Pairs pick list now that the item is saved
+  const onPickStep = !document
+    .getElementById("pStepB")
+    .classList.contains("hidden");
+  if (onPickStep && pState.baseType) {
+    startPairs(pState.baseType, pState.otherType);
+  }
 });
 
 /* =========================================================
@@ -354,17 +337,33 @@ document
   .getElementById("btnStartBottom")
   .addEventListener("click", () => startPairs("bottoms", "tops"));
 
+const btnPairsAdd = document.getElementById("btnPairsAdd");
+if (btnPairsAdd) {
+  btnPairsAdd.addEventListener("click", () => {
+    resetNewClothingFlow();
+    openModal("newClothingModal");
+  });
+}
+
 function startPairs(baseType, otherType) {
   pState.baseType = baseType;
   pState.otherType = otherType;
   const items = getItemsByCategory(baseType);
   document.getElementById("pStepBTitle").textContent =
     `Choose a ${baseType === "tops" ? "Top" : "Bottom"}`;
+
   const grid = document.getElementById("pPickGrid");
+  const empty = document.getElementById("pEmpty");
   grid.innerHTML = "";
+
   if (items.length === 0) {
-    grid.innerHTML = `<div class="pick-item empty-note">No ${baseType} saved yet. Add some via "New Clothing" first.</div>`;
+    grid.classList.add("hidden");
+    document.getElementById("pEmptyText").textContent =
+      `No ${baseType} saved yet.`;
+    empty.classList.remove("hidden");
   } else {
+    empty.classList.add("hidden");
+    grid.classList.remove("hidden");
     items.forEach((item) => {
       const el = document.createElement("div");
       el.className = "pick-item";
@@ -373,6 +372,7 @@ function startPairs(baseType, otherType) {
       grid.appendChild(el);
     });
   }
+
   document.getElementById("pStepA").classList.add("hidden");
   document.getElementById("pStepB").classList.remove("hidden");
 }
@@ -493,3 +493,43 @@ if ("serviceWorker" in navigator) {
       .catch((err) => console.warn("SW registration failed", err));
   });
 }
+
+(function () {
+  const nav = document.getElementById("tabs");
+  const indicator = document.createElement("span");
+  indicator.className = "tab-indicator no-anim";
+  nav.prepend(indicator);
+
+  const buttons = nav.querySelectorAll(".tab-btn");
+
+  function place(animate) {
+    const active = nav.querySelector(".tab-btn.active");
+    if (!active) return;
+    if (!animate) indicator.classList.add("no-anim");
+    indicator.style.left = active.offsetLeft + "px";
+    indicator.style.width = active.offsetWidth + "px";
+    if (!animate) {
+      void indicator.offsetWidth; // force layout so the jump is instant
+      indicator.classList.remove("no-anim");
+    }
+  }
+
+  // Watch for the active class changing, however app.js sets it
+  const observer = new MutationObserver(() => place(true));
+  buttons.forEach((b) =>
+    observer.observe(b, { attributes: true, attributeFilter: ["class"] }),
+  );
+
+  window.addEventListener("resize", () => place(false));
+  document.fonts.ready.then(() => place(false));
+  place(false);
+})();
+(function () {
+  // Phones put "Mobile" in the user agent. Tablets, desktops, and TVs usually don't.
+  var ua = navigator.userAgent || "";
+  var isPhone = /Mobi|iPhone|iPod|Android.*Mobile/i.test(ua);
+  if (!isPhone) {
+    document.documentElement.classList.add("is-desktop");
+    document.getElementById("mobileGate").hidden = false;
+  }
+})();

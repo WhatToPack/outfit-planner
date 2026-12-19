@@ -6,16 +6,24 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title>Travel Outfit Planner</title>
-    <meta name="theme-color" content="#6C4AB6" />
+    <title>WhatToPack</title>
+    <meta name="theme-color" content="#2C3E56" />
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Inter:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
     <!-- ===== Header ===== -->
     <header class="app-header">
-      <h1>🧳 WhatToPack | <span style="font-weight: 200;font-size: 1rem;">Travel Outfit Planner</span></h1>
+      <h1><span class="logo-mark" aria-hidden="true"></span>WhatToPack</h1>
     </header>
 
     <!-- ===== Tabs ===== -->
@@ -36,10 +44,12 @@
     <!-- ===== Bottom action bar ===== -->
     <div class="action-bar">
       <button class="action-btn primary" id="btnNewClothing">
-        <span class="icon">📷</span> New Clothing
+        <span class="icon">📷</span>
+        <span>Add</span>
       </button>
       <button class="action-btn" id="btnPairs">
-        <span class="icon">🔗</span> Pairs
+        <span class="icon">🛠️</span>
+        <span>Pair</span>
       </button>
     </div>
 
@@ -51,7 +61,7 @@
       capture="environment"
       hidden
     />
-    <input type="file" id="fileUpload" accept="image/*" hidden />
+    <input type="file" id="fileUpload" accept="image/*" multiple hidden />
 
     <!-- =======================================================
        MODAL: New Clothing flow
@@ -150,6 +160,13 @@
         <div class="modal-step hidden" id="pStepB">
           <h2 id="pStepBTitle">Choose an item</h2>
           <div class="pick-grid" id="pPickGrid"></div>
+          <div class="pair-empty hidden" id="pEmpty">
+            <p id="pEmptyText"></p>
+            <button class="action-btn" id="btnPairsAdd">
+              <span class="icon">📷</span>
+              <span>Add</span>
+            </button>
+          </div>
         </div>
 
         <!-- Step C: slider to match the other category -->
@@ -193,6 +210,21 @@
           <img id="detailImg" alt="item detail" />
         </div>
         <button class="delete-btn" id="btnDeleteItem">🗑️ Delete Item</button>
+      </div>
+    </div>
+    <!-- ===== Desktop / tablet / TV gate ===== -->
+    <div class="mobile-gate" id="mobileGate" hidden>
+      <div class="gate-card">
+        <img
+          src="qr.png"
+          alt="QR code to open WhatToPack on your phone"
+          class="gate-qr"
+        />
+        <p class="gate-title">Mobile viewing only</p>
+        <p class="gate-text">
+          Please, this is only for mobile viewing. Scan the QR with your mobile
+          to jump right into it.
+        </p>
       </div>
     </div>
 
