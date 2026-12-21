@@ -6,6 +6,17 @@
 const STORAGE_KEY = "top_items_v1";
 const MAX_DIMENSION = 900; // resize images before storing
 const JPEG_QUALITY = 0.82;
+/* ---------- Anonymous analytics ---------- */
+const ENV = ["localhost", "127.0.0.1"].includes(location.hostname)
+  ? "local"
+  : "production";
+
+function track(event, props = {}) {
+  if (!window.posthog || typeof posthog.capture !== "function") return;
+  posthog.capture(event, { ...props, environment: ENV });
+}
+
+track("app_opened");
 
 /* ---------- Storage helpers ---------- */
 function loadItems() {
@@ -155,9 +166,16 @@ function renderGrid() {
   });
 }
 
+const TAB_EVENTS = {
+  tops: "tab_top_clicked",
+  bottoms: "tab_bottom_clicked",
+  full: "tab_full_clicked",
+};
+
 document.getElementById("tabs").addEventListener("click", (e) => {
   const btn = e.target.closest(".tab-btn");
   if (!btn) return;
+  track(TAB_EVENTS[btn.dataset.tab]);
   document
     .querySelectorAll(".tab-btn")
     .forEach((b) => b.classList.remove("active"));
@@ -178,9 +196,11 @@ function openDetail(id) {
   openModal("detailModal");
 }
 document.getElementById("btnDeleteItem").addEventListener("click", () => {
+  track("delete_button_clicked");
   if (!detailItemId) return;
   if (confirm("Delete this item?")) {
     deleteItem(detailItemId);
+    track("item_deleted", { category: activeTab });
     closeModal("detailModal");
     renderGrid();
   }
@@ -192,11 +212,25 @@ document.getElementById("btnDeleteItem").addEventListener("click", () => {
 function openModal(id) {
   document.getElementById(id).classList.add("open");
 }
+
 function closeModal(id) {
   document.getElementById(id).classList.remove("open");
 }
+
 document.querySelectorAll("[data-close]").forEach((btn) => {
-  btn.addEventListener("click", () => closeModal(btn.dataset.close));
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.close;
+    if (id === "newClothingModal") {
+      track(
+        ncState.category
+          ? "add_cross_after_category_clicked"
+          : "add_cross_before_category_clicked",
+      );
+    } else if (id === "pairsModal") {
+      track("pair_cross_clicked");
+    }
+    closeModal(id);
+  });
 });
 
 /* =========================================================
@@ -217,14 +251,17 @@ function resetNewClothingFlow() {
 }
 
 document.getElementById("btnNewClothing").addEventListener("click", () => {
+  track("add_button_clicked");
   resetNewClothingFlow();
   openModal("newClothingModal");
 });
 
 document.getElementById("btnTakePhoto").addEventListener("click", () => {
+  track("take_photo_clicked");
   document.getElementById("fileCamera").click();
 });
 document.getElementById("btnUploadPhoto").addEventListener("click", () => {
+  track("upload_from_device_clicked");
   document.getElementById("fileUpload").click();
 });
 
@@ -260,8 +297,15 @@ function goToStep3() {
   document.getElementById("ncStep3").classList.remove("hidden");
 }
 
+const CATEGORY_EVENTS = {
+  tops: "category_top_clicked",
+  bottoms: "category_bottom_clicked",
+  full: "category_full_clicked",
+};
+
 document.querySelectorAll(".category-card").forEach((card) => {
   card.addEventListener("click", () => {
+    track(CATEGORY_EVENTS[card.dataset.cat]);
     document
       .querySelectorAll(".category-card")
       .forEach((c) => c.classList.remove("selected"));
@@ -272,6 +316,7 @@ document.querySelectorAll(".category-card").forEach((card) => {
 });
 
 document.getElementById("btnNcContinue").addEventListener("click", () => {
+  track("continue_clicked", { category: ncState.category });
   if (!ncState.category || ncState.batch.length === 0) return;
 
   const newItems = ncState.batch.map((image) => ({
@@ -285,6 +330,7 @@ document.getElementById("btnNcContinue").addEventListener("click", () => {
   const items = loadItems();
   items.unshift(...newItems);
   saveItems(items);
+  track("item_saved", { category: ncState.category, count: newItems.length });
 
   closeModal("newClothingModal");
   activeTab = ncState.category;
@@ -326,20 +372,24 @@ function resetPairsFlow() {
 }
 
 document.getElementById("btnPairs").addEventListener("click", () => {
+  track("pair_button_clicked");
   resetPairsFlow();
   openModal("pairsModal");
 });
 
-document
-  .getElementById("btnStartTop")
-  .addEventListener("click", () => startPairs("tops", "bottoms"));
-document
-  .getElementById("btnStartBottom")
-  .addEventListener("click", () => startPairs("bottoms", "tops"));
+document.getElementById("btnStartTop").addEventListener("click", () => {
+  track("pair_start_top_clicked");
+  startPairs("tops", "bottoms");
+});
+document.getElementById("btnStartBottom").addEventListener("click", () => {
+  track("pair_start_bottom_clicked");
+  startPairs("bottoms", "tops");
+});
 
 const btnPairsAdd = document.getElementById("btnPairsAdd");
 if (btnPairsAdd) {
   btnPairsAdd.addEventListener("click", () => {
+    track("pair_empty_add_clicked");
     resetNewClothingFlow();
     openModal("newClothingModal");
   });
@@ -357,6 +407,7 @@ function startPairs(baseType, otherType) {
   grid.innerHTML = "";
 
   if (items.length === 0) {
+    track("pair_empty_category", { category: baseType });
     grid.classList.add("hidden");
     document.getElementById("pEmptyText").textContent =
       `No ${baseType} saved yet.`;
@@ -378,6 +429,9 @@ function startPairs(baseType, otherType) {
 }
 
 function selectBaseItem(item) {
+  track(
+    pState.baseType === "tops" ? "pair_top_selected" : "pair_bottom_selected",
+  );
   pState.baseItem = item;
   pState.candidates = getItemsByCategory(pState.otherType);
   pState.index = 0;
@@ -420,12 +474,14 @@ function renderSlide() {
 }
 
 document.getElementById("pPrevBtn").addEventListener("click", () => {
+  track("pair_previous_clicked");
   if (pState.candidates.length === 0) return;
   pState.index =
     (pState.index - 1 + pState.candidates.length) % pState.candidates.length;
   renderSlide();
 });
 document.getElementById("pNextBtn").addEventListener("click", () => {
+  track("pair_next_clicked");
   if (pState.candidates.length === 0) return;
   pState.index = (pState.index + 1) % pState.candidates.length;
   renderSlide();
@@ -454,6 +510,7 @@ document.getElementById("pNextBtn").addEventListener("click", () => {
 })();
 
 document.getElementById("btnSaveToFull").addEventListener("click", async () => {
+  track("save_to_full_clicked");
   if (pState.candidates.length === 0) return;
   const other = pState.candidates[pState.index];
   const topImg =
@@ -472,6 +529,10 @@ document.getElementById("btnSaveToFull").addEventListener("click", async () => {
     topId,
     bottomId,
     createdAt: Date.now(),
+  });
+  track("pair_saved", {
+    base: pState.baseType,
+    candidates: pState.candidates.length,
   });
 
   const toast = document.getElementById("savedToast");

@@ -1,0 +1,149 @@
+:root {
+  --navy: #2c3e56;
+  --header: #e4e4e4;
+  --light-blue: #8db2de;
+  --muted: #aec0d6;
+  --white: #ffffff;
+  --display: "Amatic SC", "Segoe Print", cursive;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--body);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-header {
+  background: var(--header);
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.app-header h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2.2rem;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.logo-mark {
+  display: inline-block;
+  width: 22px;
+  height: 28px;
+  background: var(--navy);
+  border-radius: 3px;
+}
+
+.card {
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 28px 22px calc(28px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.split h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--light-blue);
+  margin-bottom: 6px;
+}
+
+.split ul {
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fine {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.btn {
+  border-radius: 14px;
+  padding: 14px 10px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  cursor: pointer;
+  border: 0;
+  transition: transform 0.1s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn.primary {
+  background: var(--light-blue);
+  color: var(--navy);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--light-blue);
+  border: 1.5px solid var(--light-blue);
+}

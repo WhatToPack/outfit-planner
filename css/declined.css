@@ -1,0 +1,106 @@
+:root {
+  --navy: #2c3e56;
+  --header: #e4e4e4;
+  --light-blue: #8db2de;
+  --muted: #aec0d6;
+  --white: #ffffff;
+  --display: "Amatic SC", "Segoe Print", cursive;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--body);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app-header {
+  background: var(--header);
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.app-header h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2.2rem;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.logo-mark {
+  display: inline-block;
+  width: 22px;
+  height: 28px;
+  background: var(--navy);
+  border-radius: 3px;
+}
+
+.card {
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.card h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2rem;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 14px;
+  padding: 14px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  cursor: pointer;
+  border: 0;
+}
+
+.btn.primary {
+  background: var(--light-blue);
+  color: var(--navy);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--light-blue);
+  border: 1.5px solid var(--light-blue);
+}
